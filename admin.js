@@ -1,8 +1,11 @@
 /* ============================================================
    CLÍNICA VETERINÀRIA CANTÀBRIA — admin.js
    Panel de administración + contenido editable.
-   - Acceso: añadir #admin a la URL.
-   - PIN con hash SHA-256 (nunca en claro) + bloqueo anti fuerza bruta.
+   - Este archivo SOLO se carga en admin.html (no en index.html), para
+     que los visitantes normales nunca descarguen el código de
+     verificación del PIN. Acceso: abrir admin.html.
+   - PIN con hash PBKDF2-SHA256, 300.000 iteraciones (nunca en claro) +
+     bloqueo anti fuerza bruta persistente (localStorage).
    - Edita: textos (CA/ES), FAQ, reseñas y patrocinadores.
    - La interfaz del panel sigue el idioma de la web (CA por defecto).
    - Persistencia en localStorage del navegador.
@@ -15,11 +18,12 @@
      ============================================================ */
   var KEY = 'cantabria-admin-data';
   var SALT = 'CV$26#bcn';
+  var PBKDF2_ITERATIONS = 300000;
 
   var DEFAULTS = {
     v: 1,
-    /* PIN por defecto: "cantabria" (hash SHA-256 con salt — cámbialo desde Seguridad) */
-    pin: '2deec1db089f62bfbf689027fe4c2ac385f048f6b6d94a4c1fdee545b6c158d8',
+    /* PIN por defecto: "cantabria" (hash PBKDF2-SHA256, 300.000 iteraciones — cámbialo desde Seguridad) */
+    pin: '670a288cc9afada49b4d3d257b1f33496c5acebfa2cb158c93ca361f10c2258c',
     textOv: { ca: {}, es: {} },
     faqOv: { ca: null, es: null },
     rating: { avg: '4,6', count: '274' },
@@ -106,12 +110,12 @@
       spLoaded: 'Imatge carregada. No oblidis Desar.',
       spDel: '🗑 Eliminar patrocinador', spAdd: '+ Afegir patrocinador',
       secTitle: 'Seguretat',
-      secHint: 'El codi d\'accés es desa com a hash SHA-256: mai apareix en clar ni al codi ni al navegador. Després de 5 intents fallits, el panell es bloqueja 5 minuts.',
+      secHint: 'El codi d\'accés es desa com a hash PBKDF2 (300.000 iteracions): mai apareix en clar ni al codi ni al navegador. Després de 5 intents fallits, el panell es bloqueja 5 minuts. Recomanat: usa una frase llarga (ex: "gat-gos-cantabria-2026") en lloc d\'un PIN curt.',
       secChange: 'Canviar codi d\'accés',
-      secNew: 'Nou codi (mínim 6 caràcters)',
+      secNew: 'Nou codi (mínim 10 caràcters, millor una frase)',
       secPlaceholder: 'Escriu el nou codi',
       secApply: 'Aplicar nou codi',
-      secMin: 'Mínim 6 caràcters.',
+      secMin: 'Mínim 10 caràcters.',
       secDone: '✓ Codi actualitzat. Prem "Desar canvis" a dalt per fer-ho definitiu.',
       groups: {
         urgency: 'Barra d\'urgències', nav: 'Navegació', hero: 'Portada',
@@ -163,12 +167,12 @@
       spLoaded: 'Imagen cargada. No olvides Guardar.',
       spDel: '🗑 Eliminar patrocinador', spAdd: '+ Añadir patrocinador',
       secTitle: 'Seguridad',
-      secHint: 'El código de acceso se guarda como hash SHA-256: nunca aparece en claro ni en el código ni en el navegador. Tras 5 intentos fallidos el panel se bloquea 5 minutos.',
+      secHint: 'El código de acceso se guarda como hash PBKDF2 (300.000 iteraciones): nunca aparece en claro ni en el código ni en el navegador. Tras 5 intentos fallidos el panel se bloquea 5 minutos. Recomendado: usa una frase larga (ej: "gato-perro-cantabria-2026") en vez de un PIN corto.',
       secChange: 'Cambiar código de acceso',
-      secNew: 'Nuevo código (mínimo 6 caracteres)',
+      secNew: 'Nuevo código (mínimo 10 caracteres, mejor una frase)',
       secPlaceholder: 'Escribe el nuevo código',
       secApply: 'Aplicar nuevo código',
-      secMin: 'Mínimo 6 caracteres.',
+      secMin: 'Mínimo 10 caracteres.',
       secDone: '✓ Código actualizado. Pulsa "Guardar cambios" arriba para hacerlo definitivo.',
       groups: {
         urgency: 'Barra de urgencias', nav: 'Navegación', hero: 'Portada',
@@ -191,16 +195,31 @@
   /* ============================================================
      SEGURIDAD
      ============================================================ */
+  /* PBKDF2-SHA256 con 300.000 iteraciones: calcular el hash de un intento
+     tarda un instante para un usuario real, pero hace que probar miles de
+     combinaciones por fuerza bruta (fuera del bloqueo de la pantalla de
+     acceso) sea muchísimo más lento que con un solo SHA-256. */
   function hashPin(p) {
-    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(SALT + p)).then(function (buf) {
-      return Array.prototype.map.call(new Uint8Array(buf), function (b) {
-        return b.toString(16).padStart(2, '0');
-      }).join('');
-    });
+    return crypto.subtle.importKey('raw', new TextEncoder().encode(p), 'PBKDF2', false, ['deriveBits'])
+      .then(function (keyMaterial) {
+        return crypto.subtle.deriveBits(
+          { name: 'PBKDF2', salt: new TextEncoder().encode(SALT), iterations: PBKDF2_ITERATIONS, hash: 'SHA-256' },
+          keyMaterial,
+          256
+        );
+      })
+      .then(function (bits) {
+        return Array.prototype.map.call(new Uint8Array(bits), function (b) {
+          return b.toString(16).padStart(2, '0');
+        }).join('');
+      });
   }
 
+  /* El bloqueo se guarda en localStorage (no sessionStorage): así abrir una
+     pestaña nueva o una ventana de incógnito en el mismo navegador no
+     reinicia el contador de intentos fallidos. */
   function checkLock() {
-    var until = parseInt(sessionStorage.getItem('cv_lock') || '0', 10);
+    var until = parseInt(localStorage.getItem('cv_lock') || '0', 10);
     if (Date.now() < until) {
       var m = Math.ceil((until - Date.now()) / 60000);
       return fmt(AT('locked'), { m: m });
@@ -208,18 +227,18 @@
     return null;
   }
   function recordFail() {
-    var n = parseInt(sessionStorage.getItem('cv_fail') || '0', 10) + 1;
-    sessionStorage.setItem('cv_fail', String(n));
+    var n = parseInt(localStorage.getItem('cv_fail') || '0', 10) + 1;
+    localStorage.setItem('cv_fail', String(n));
     if (n >= 5) {
-      sessionStorage.setItem('cv_lock', String(Date.now() + 5 * 60 * 1000));
-      sessionStorage.removeItem('cv_fail');
+      localStorage.setItem('cv_lock', String(Date.now() + 5 * 60 * 1000));
+      localStorage.removeItem('cv_fail');
       return 0;
     }
     return 5 - n;
   }
   function clearFail() {
-    sessionStorage.removeItem('cv_fail');
-    sessionStorage.removeItem('cv_lock');
+    localStorage.removeItem('cv_fail');
+    localStorage.removeItem('cv_lock');
   }
 
   /* ============================================================
@@ -423,15 +442,10 @@
       '<input id="cv-pin" type="password" placeholder="' + esc(AT('gateCode')) + '" autocomplete="new-password"' + (lockMsg ? ' disabled' : '') + '>' +
       '<div class="cv-err" id="cv-err">' + (lockMsg ? esc(lockMsg) : '') + '</div>' +
       '<button class="cv-btn cv-btn-primary" id="cv-go"' + (lockMsg ? ' disabled' : '') + '>' + esc(AT('gateEnter')) + '</button>' +
-      '<a class="cv-back" href="#inici">' + esc(AT('gateBack')) + '</a>' +
+      '<a class="cv-back" href="index.html">' + esc(AT('gateBack')) + '</a>' +
       '</div></div>';
 
     bindLangSwitch();
-    overlay.querySelector('.cv-back').addEventListener('click', function (e) {
-      e.preventDefault();
-      history.replaceState(null, '', location.pathname);
-      route();
-    });
 
     if (lockMsg) return;
     var input = overlay.querySelector('#cv-pin');
@@ -482,8 +496,7 @@
 
     bindLangSwitch();
     overlay.querySelector('#cv-exit').addEventListener('click', function () {
-      history.replaceState(null, '', location.pathname);
-      route();
+      location.href = 'index.html';
     });
     overlay.querySelector('#cv-save').addEventListener('click', function () {
       if (save()) {
@@ -702,7 +715,7 @@
       var btn = el('button', { 'class': 'cv-btn cv-btn-primary' }, esc(AT('secApply')));
       btn.addEventListener('click', function () {
         var v = input.value.trim();
-        if (v.length < 6) { status.textContent = AT('secMin'); return; }
+        if (v.length < 10) { status.textContent = AT('secMin'); return; }
         btn.disabled = true;
         hashPin(v).then(function (h) {
           DATA.pin = h;

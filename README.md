@@ -76,6 +76,22 @@ volume). Pick one path:
 
 Formspree free plan: 50 submissions/month. Upgrade if needed.
 
+#### Anti-spam: hCaptcha (free, no backend)
+
+The form already includes a honeypot field, plus an hCaptcha widget for
+stronger spam protection:
+
+1. Sign up at <https://www.hcaptcha.com/> and create a "site" with your
+   final domain.
+2. In `index.html` and `admin.html`, find:
+   ```html
+   <div class="h-captcha" data-sitekey="YOUR_HCAPTCHA_SITE_KEY"></div>
+   ```
+   Replace `YOUR_HCAPTCHA_SITE_KEY` with your real **Site key**.
+3. In your Formspree dashboard, open the form's settings → enable the
+   hCaptcha integration and paste your hCaptcha **Secret key** there
+   (never put the secret key in the website's code).
+
 ### Option B — Netlify Forms (if deploying on Netlify)
 
 Already supported in markup. Edit `index.html` and on the `<form>` tag add:
@@ -343,12 +359,14 @@ For a final production push:
 
 ## 🛠 Final checklist before going live
 
-- [ ] Replace `YOUR_FORM_ID` in `index.html` with the real Formspree ID
+- [ ] Replace `YOUR_FORM_ID` in `index.html` **and** `admin.html` with the real Formspree ID
+- [ ] Replace `YOUR_HCAPTCHA_SITE_KEY` in `index.html` **and** `admin.html`, and add the secret key in Formspree
 - [ ] Test the form end-to-end (real submission → email arrives at nil.tanya1@gmail.com)
 - [ ] Fill `GOOGLE_PLACES_API_KEY` and `GOOGLE_PLACE_ID` in `script.js`
 - [ ] Restrict the API key by HTTP referrer
 - [ ] Upload all images to `/images/`
 - [ ] Replace placeholder URL `clinicaveterinariacantabria.cat` with the real domain
+- [ ] Change the admin panel access code in `admin.html` (use a long passphrase, min. 10 characters)
 - [ ] Have a lawyer review `legal.html` and fill in CIF/NIF, colegiación number
 - [ ] Set up HTTPS (free on Netlify/Vercel; Let's Encrypt elsewhere)
 - [ ] Test on real iPhone, real Android, desktop, tablet
@@ -377,10 +395,13 @@ Built with care. Questions? Open an issue or contact the developer.
 
 ## 🔐 Panel de administración (añadido)
 
-Accede añadiendo `#admin` a la URL (ej: `https://tudominio.cat/#admin`).
+Accede entrando directamente en `admin.html` (ej: `https://tudominio.cat/admin.html`).
+El panel ya no vive dentro de `index.html`: así, los visitantes normales de
+la web nunca descargan el código que verifica el código de acceso.
 
 **Código de acceso por defecto: `cantabria`** — cámbialo desde la pestaña
-Seguridad la primera vez que entres.
+Seguridad la primera vez que entres, por una **frase larga** (mínimo 10
+caracteres, ej: `gato-perro-cantabria-2026`) en vez de un PIN corto.
 
 ### Qué se puede editar
 
@@ -396,14 +417,33 @@ La sección de patrocinadores solo aparece en la web cuando hay al menos uno.
 
 ### Seguridad implementada
 
-- El código de acceso se guarda como **hash SHA-256 con salt** — nunca aparece
-  en claro ni en el código fuente ni en localStorage.
-- **Bloqueo anti fuerza bruta**: 5 intentos fallidos → panel bloqueado 5 minutos.
+- El panel vive en una página separada (`admin.html`), no enlazada desde el
+  menú y excluida de buscadores (`robots.txt` + `noindex`). El código de
+  verificación del PIN (`admin.js`) solo se descarga ahí, nunca en la web
+  pública (`index.html` usa `content-render.js`, que no contiene nada
+  relacionado con el código de acceso).
+- El código de acceso se guarda como **hash PBKDF2-SHA256 con 300.000
+  iteraciones** — nunca aparece en claro ni en el código fuente ni en
+  localStorage. Esto hace que probar combinaciones por fuerza bruta fuera
+  de la pantalla de acceso sea mucho más lento que con un hash simple.
+- **Bloqueo anti fuerza bruta**: 5 intentos fallidos → panel bloqueado 5
+  minutos (persistente en `localStorage`, no se reinicia al abrir una
+  pestaña nueva).
 - Todo el contenido editado se renderiza **escapado** (sin riesgo de inyección
   HTML/XSS desde el panel).
 - Los vídeos de patrocinadores solo aceptan YouTube (dominio *nocookie*),
   Vimeo o archivos `.mp4` servidos por HTTPS.
 - Los enlaces externos llevan `rel="noopener nofollow"`.
+- **Importante**: como es una web sin servidor propio, esto reduce mucho el
+  riesgo pero no lo elimina del todo — una persona con conocimientos técnicos
+  podría llegar a inspeccionar el código de `admin.js`. No uses el panel para
+  guardar nada realmente sensible (datos de pacientes, pagos, etc.), solo
+  contenido público editable (textos, FAQ, reseñas, patrocinadores).
+- El formulario de contacto incluye **hCaptcha** (ver sección de Formspree
+  más abajo) además del honeypot, para frenar el spam automatizado.
+- La web incluye una cabecera `Content-Security-Policy` que limita desde
+  dónde se pueden cargar scripts, estilos, fuentes e iframes, y a dónde se
+  puede enviar el formulario.
 
 ### Persistencia
 
@@ -413,9 +453,10 @@ hacerlos desde el navegador del servidor de publicación... es decir: en un
 hosting estático los cambios del panel son locales a cada navegador.
 Opciones para producción:
 
-1. Editar los textos por defecto directamente en `script.js` (I18N) y
-   `admin.js` (DEFAULTS: reviews/sponsors) y volver a desplegar — los valores
-   del panel sirven entonces como vista previa.
+1. Editar los textos por defecto directamente en `script.js` (I18N) y los
+   valores de reseñas/patrocinadores en **`content-render.js`** (este es el
+   que se usa en la web pública — edítalo también en `admin.js` si quieres
+   que coincida con lo que verás dentro del panel) y volver a desplegar.
 2. Conectar una pequeña API o un servicio tipo JSONBin para sincronizar
    (igual que la plantilla TOT PIZZA — pedidlo y se integra).
 
