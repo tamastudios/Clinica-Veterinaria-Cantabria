@@ -38,14 +38,6 @@
       'hero.card.weekdays': 'Dl–Dv',
       'hero.card.saturday': 'Dissabte',
 
-      'trust.1.title': 'Atenció propera',
-      'trust.1.text': 'Tracte humà, explicacions clares i seguiment personalitzat.',
-      'trust.2.title': 'Diagnòstic veterinari',
-      'trust.2.text': 'Analítiques, ecografies, radiografies i electrocardiogrames.',
-      'trust.3.title': 'Prevenció i seguiment',
-      'trust.3.text': 'Visites periòdiques, vacunes i desparasitacions al dia.',
-      'trust.4.title': 'Urgències telefòniques',
-      'trust.4.text': 'Et orientem fora de l\'horari habitual quan ho necessitis.',
 
       'services.eyebrow': 'Serveis',
       'services.title': 'Serveis veterinaris',
@@ -244,15 +236,6 @@
       'hero.card.emergency': 'Urgencias telefónicas',
       'hero.card.weekdays': 'L–V',
       'hero.card.saturday': 'Sábado',
-
-      'trust.1.title': 'Atención cercana',
-      'trust.1.text': 'Trato humano, explicaciones claras y seguimiento personalizado.',
-      'trust.2.title': 'Diagnóstico veterinario',
-      'trust.2.text': 'Analíticas, ecografías, radiografías y electrocardiogramas.',
-      'trust.3.title': 'Prevención y seguimiento',
-      'trust.3.text': 'Visitas periódicas, vacunas y desparasitaciones al día.',
-      'trust.4.title': 'Urgencias telefónicas',
-      'trust.4.text': 'Te orientamos fuera del horario habitual cuando lo necesites.',
 
       'services.eyebrow': 'Servicios',
       'services.title': 'Servicios veterinarios',

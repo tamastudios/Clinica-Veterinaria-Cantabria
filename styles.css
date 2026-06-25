@@ -637,52 +637,6 @@ input, select, textarea {
 }
 
 /* ============================================================
-   8. TRUST STRIP
-   ============================================================ */
-.trust {
-  padding: var(--sp-10) 0;
-  background: var(--c-white);
-  border-top: 1px solid var(--c-border-soft);
-  border-bottom: 1px solid var(--c-border-soft);
-}
-.trust-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--sp-6);
-}
-.trust-item {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-  padding: var(--sp-2);
-}
-.trust-icon {
-  width: 36px;
-  height: 36px;
-  color: var(--c-granate);
-  margin-bottom: var(--sp-1);
-}
-.trust-item h3 {
-  font-family: var(--f-display);
-  font-weight: 600;
-  font-size: 1.15rem;
-  color: var(--c-ink);
-  letter-spacing: -.01em;
-}
-.trust-item p {
-  font-size: .92rem;
-  color: var(--c-text);
-  line-height: 1.55;
-}
-
-@media (min-width: 560px) {
-  .trust-grid { grid-template-columns: repeat(2, 1fr); }
-}
-@media (min-width: 1024px) {
-  .trust-grid { grid-template-columns: repeat(4, 1fr); gap: var(--sp-8); }
-}
-
-/* ============================================================
    9. SECTIONS COMMON
    ============================================================ */
 section { scroll-margin-top: calc(var(--header-h) + var(--urgency-h) + 12px); }

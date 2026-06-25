@@ -119,7 +119,7 @@
       secDone: '✓ Codi actualitzat. Prem "Desar canvis" a dalt per fer-ho definitiu.',
       groups: {
         urgency: 'Barra d\'urgències', nav: 'Navegació', hero: 'Portada',
-        trust: 'Blocs de confiança', services: 'Serveis', reviews: 'Opinions (textos)',
+        services: 'Serveis', reviews: 'Opinions (textos)',
         team: 'Equip', faq: 'Preguntes (títols)', consult: 'Consulta',
         form: 'Formulari', gallery: 'Galeria', location: 'Ubicació',
         'final': 'CTA final', footer: 'Peu de pàgina', cookies: 'Cookies', sponsors: 'Patrocinadors (títols)'
@@ -176,7 +176,7 @@
       secDone: '✓ Código actualizado. Pulsa "Guardar cambios" arriba para hacerlo definitivo.',
       groups: {
         urgency: 'Barra de urgencias', nav: 'Navegación', hero: 'Portada',
-        trust: 'Bloques de confianza', services: 'Servicios', reviews: 'Opiniones (textos)',
+        services: 'Servicios', reviews: 'Opiniones (textos)',
         team: 'Equipo', faq: 'Preguntas (títulos)', consult: 'Consulta',
         form: 'Formulario', gallery: 'Galería', location: 'Ubicación',
         'final': 'CTA final', footer: 'Pie de página', cookies: 'Cookies', sponsors: 'Patrocinadores (títulos)'
